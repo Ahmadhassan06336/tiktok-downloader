@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SaafClip: TikTok and Instagram downloader</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1ff;--card:#fff;--ink:#171a3a;--soft:#585d80;--main:#3b3fe0;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#121430;--card:#1d2046;--ink:#eef0ff;--soft:#aab0d8;--main:#6d72ff;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sora,system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:3rem 1.25rem}
+h1{font-size:2.1rem;line-height:1.15;margin:0 0 .5rem}
+p{color:var(--soft)}
+input,button,a.btn{width:100%;display:block;font:inherit;border-radius:.6rem;padding:.9rem;margin-top:.7rem;text-align:center}
+input{border:2px solid var(--main);background:var(--card);color:var(--ink);text-align:left}
+button,a.btn{background:var(--main);color:#fff;border:0;font-weight:700;cursor:pointer;text-decoration:none}
+button:disabled{opacity:.6}
+#result{margin-top:1.5rem}
+#result img{width:60%;display:block;margin:auto;border-radius:.8rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>TikTok and Instagram downloader</h1>
+  <p>Paste a link and save the video. Only download videos you own or have permission to use.</p>
+  <input id="link" type="url" placeholder="Paste a TikTok or Instagram link" aria-label="Video link">
+  <button id="go">Download</button>
+  <p id="msg" role="status"></p>
+  <div id="result"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+$('go').onclick = async () => {
+  $('result').replaceChildren();
+  $('msg').textContent = 'Finding your video…';
+  $('go').disabled = true;
+  try {
+    const r = await fetch('/api/tiktok?url=' + encodeURIComponent($('link').value.trim()));
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    const img = new Image();
+    img.src = d.cover; img.alt = '';
+    img.referrerPolicy = 'no-referrer';
+    img.onerror = () => img.remove();
+    const title = document.createElement('p');
+    title.textContent = d.title;
+    $('result').append(img, title);
+    const add = (label, u, type, direct) => {
+      if (!u) return;
+      const a = document.createElement('a');
+      a.className = 'btn';
+      a.textContent = label;
+      a.href = direct ? u : '/api/download?type=' + type + '&u=' + encodeURIComponent(u);
+      if (direct) a.target = '_blank';
+      $('result').append(a);
+    };
+    (d.items || []).forEach(i => add(i.label, i.url, i.type, i.direct));
+    add('Download HD video', d.hd, 'mp4');
+    add('Download normal video', d.sd, 'mp4');
+    add('Download MP3', d.music, 'mp3');
+    $('msg').textContent = '';
+  } catch (e) {
+    $('msg').textContent = e.message || 'Something went wrong. Please try again.';
+  } finally {
+    $('go').disabled = false;
+  }
+};
+</script>
+</body>
+</html>
